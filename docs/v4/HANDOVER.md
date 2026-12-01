@@ -3,6 +3,9 @@
 Read this first in a new session, then `IMPLEMENTATION_PROGRESS.md` (decisions D13–D22 and audit A1). Public repo:
 no secrets, no server details, no book text here.
 
+**2026-12-01 (D37): architecture is now Local First (Windows laptop), the VPS is being freed.** Start with
+`docs/local/LOCAL_MIGRATION_PLAN.md`; the VPS sections below describe the old deployment until its removal.
+
 ## 1. What exists
 
 - **App:** `apps/studio/` — lean production line + password-protected dashboard, Docker deploy. Separate from the

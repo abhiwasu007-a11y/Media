@@ -24,8 +24,45 @@ class Settings:
     words_per_second: float  # timing estimate when there is no voice yet
 
 
+STORAGE_DIRS = (
+    "BOOK_LIBRARY",
+    "BOOK_SUMMARIES",
+    "KNOWLEDGE_DATABASE",
+    "RESEARCH",
+    "ORIGINAL_STORIES",
+    "SCREENPLAYS",
+    "DIGITAL_ACTORS",
+    "VOICE_LIBRARY",
+    "LOCATIONS",
+    "COSTUMES",
+    "STORYBOARDS",
+    "WEB_SERIES",
+    "GENERATED_CLIPS",
+    "AUDIO",
+    "FINAL_EPISODES",
+    "DATABASE",
+    "BACKUPS",
+    "LOGS",
+)  # local-first layout (owner migration brief, 2026-12-01)
+
+
+def storage_root() -> Path | None:
+    """Local-first install: AMW_STORAGE_ROOT (internal drive or external SSD/HDD). None inside the old container."""
+    v = os.environ.get("AMW_STORAGE_ROOT", "").strip()
+    if not v:
+        return None
+    root = Path(v).expanduser().resolve()
+    for d in STORAGE_DIRS:
+        (root / d).mkdir(parents=True, exist_ok=True)
+    return root
+
+
 def data_dir() -> Path:
-    p = Path(os.environ.get("AMW_STUDIO_DATA", "./data")).resolve()
+    """Studio state (settings, queue, jobs). Explicit AMW_STUDIO_DATA wins; a local install keeps it under
+    <storage root>/DATABASE/studio so one backup of the storage root holds everything."""
+    v = os.environ.get("AMW_STUDIO_DATA", "").strip()
+    root = storage_root()
+    p = Path(v).expanduser().resolve() if v else (root / "DATABASE" / "studio" if root else Path("./data").resolve())
     p.mkdir(parents=True, exist_ok=True)
     return p
 

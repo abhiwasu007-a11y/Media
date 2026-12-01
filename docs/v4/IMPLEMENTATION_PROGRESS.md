@@ -304,6 +304,9 @@ Owner: "Yes and compare this Prompt / Don't add extra agent" with the V5.0 maste
 ### D36 (2026-11-25, owner chat message): trailer budget 25 USD; still no coding (token limit)
 Quoted verbatim: "Ok but no coding because of low token". Accepted: Milestone 1 (60 s Hindi trailer) budget 25 USD as proposed. No coding until the owner says so; next session resumes from `FEATURE_FILM_PLAN.md` + `research/FEATURE_FILM_PROVIDERS.md`; first code step when allowed = V4 P0 fixes.
 
+### D37 (2026-12-01, owner brief): Local-First migration; VPS to be freed for Digital Marketplace
+Owner brief "AMW Media Factory — Local-First Migration and VPS Cleanup" (execute, not plan). Done in code: storage root with the 18 folders, `local.env`, localhost bind, `python -m studio` setup/stop/check/backup/verify/restore/import-vps/books-scan, local PDF library (SHA-256 dedupe, FTS search, licence metadata), Windows .bat scripts, 5 new tests (14 pass), Linux end-to-end check. Docs in `docs/local/`. Not done (owner): VPS audit + export, laptop install + acceptance, VPS removal (gated on verified restore + written scope approval).
+
 ## Owner inputs: status
 
 | ID | Input | Status |

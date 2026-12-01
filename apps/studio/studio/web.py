@@ -313,6 +313,15 @@ def _start() -> None:
     for item in pending:
         Q.put(item)
     threading.Thread(target=worker, daemon=True).start()
+    if config.storage_root() is not None:  # local install: pick up PDFs added while the app was closed
+        threading.Thread(target=_scan_books, daemon=True).start()
+
+
+def _scan_books() -> None:
+    from . import books  # noqa: PLC0415
+
+    with contextlib.suppress(Exception):
+        print("books:", books.scan(), flush=True)
 
 
 # ------------------------------------------------------------------ html
@@ -395,7 +404,7 @@ def index(_: str = Depends(auth)) -> HTMLResponse:
         f"<h1>AMW Studio</h1><div class=row><div class=card>Pilot spend <b>${spent:.2f}</b> / ${cfg.pilot_cap_usd:.2f}"
         f"<div class=dim>Per-video cap ${cfg.per_video_cap_usd:.2f} · model {e(cfg.model)}</div></div>"
         f"<div class=card>Queue: {Q.qsize()} waiting · {'<span class=bad>market hours: render paused</span>' if market_hours() else '<span class=ok>render allowed</span>'}"
-        f"<div><a href='/jobs/new'>+ New job</a> · <a href='/jobs/batch'>+ Many videos</a> · <a href='/settings'>Settings</a></div></div></div>"
+        f"<div><a href='/jobs/new'>+ New job</a> · <a href='/jobs/batch'>+ Many videos</a> · <a href='/settings'>Settings</a> · <a href='/books'>Books</a></div></div></div>"
         f"<form class=card method=post action=/jobs/import enctype=multipart/form-data><label>Import a job folder (.zip)</label>"
         f"<input type=file name=bundle accept='.zip' required><p><button>Import</button></p></form>"
         f"<div class=wrap><table><tr><th>Job</th><th>Category</th><th>Stage</th><th>Cost</th><th>QC</th><th>Gate</th></tr>"
@@ -431,6 +440,47 @@ def import_job(bundle: UploadFile = File(...), _: str = Depends(auth)):
     finally:
         raw.unlink(missing_ok=True)
     return RedirectResponse(f"/jobs/{jid}", status_code=303)
+
+
+@app.get("/books", response_class=HTMLResponse)
+def books_page(q: str = "", _: str = Depends(auth)) -> HTMLResponse:
+    """Local PDF library (local install only): list, search, rescan."""
+    from . import books  # noqa: PLC0415
+
+    if config.storage_root() is None:
+        return page("Books", "<p class=dim>The book library needs a local install (AMW_STORAGE_ROOT).</p>")
+    hits = ""
+    if q.strip():
+        hits = (
+            "".join(f"<tr><td>{e(h['title'])}</td><td>{h['page']}</td><td>{e(h['snippet'])}</td></tr>" for h in books.search(q))
+            or "<tr><td colspan=3 class=dim>no match</td></tr>"
+        )
+        hits = (
+            f"<h2>Search: {e(q)}</h2><div class=wrap><table><tr><th>Book</th><th>Page</th><th>Text</th></tr>{hits}</table></div>"
+        )
+    rows = (
+        "".join(
+            f"<tr><td>{e(b['title'])}<br><span class=dim>{e(b['file'])}</span></td><td>{b['pages']}</td>"
+            f"<td>{e(b['status'])}</td><td>{e(b['licence'])}<br><span class=dim>{e(b['source'])}</span></td></tr>"
+            for b in books.list_books()
+        )
+        or "<tr><td colspan=4 class=dim>no books yet: copy PDFs into BOOK_LIBRARY, then press Scan</td></tr>"
+    )
+    body = (
+        f"<p class=dim>Folder: {e(str(config.storage_root() / 'BOOK_LIBRARY'))}</p>"
+        "<form method=post action=/books/scan><button>Scan for new books</button></form>"
+        f"<form class=card method=get action=/books><label>Search the books</label><input name=q value='{e(q)}'>"
+        "<p><button>Search</button></p></form>"
+        f"{hits}<h2>Library</h2><div class=wrap><table><tr><th>Book</th><th>Pages</th><th>Status</th>"
+        f"<th>Licence / source</th></tr>{rows}</table></div>"
+    )
+    return page("Books", body)
+
+
+@app.post("/books/scan")
+def books_scan(_: str = Depends(auth)):
+    threading.Thread(target=_scan_books, daemon=True).start()
+    return RedirectResponse("/books", status_code=303)
 
 
 @app.get("/settings", response_class=HTMLResponse)
